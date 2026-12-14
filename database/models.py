@@ -1,6 +1,8 @@
-﻿from sqlalchemy import BigInteger, String, Integer, ForeignKey
+﻿from sqlalchemy import BigInteger, String, Integer, ForeignKey, Date
 from sqlalchemy.orm import mapped_column, Mapped, DeclarativeBase, relationship
 from sqlalchemy.ext.asyncio import AsyncAttrs
+
+from datetime import date
 
 class Base(AsyncAttrs, DeclarativeBase):
     pass
@@ -26,6 +28,8 @@ class Task(Base):
     title:Mapped[str] = mapped_column(String(255), nullable=False)
     xp_reward:Mapped[int] = mapped_column(default=10)
     is_completed:Mapped[bool] = mapped_column(default=False)
+    deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
+
 
     user:Mapped["User"] = relationship(back_populates="tasks")
 

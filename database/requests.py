@@ -17,8 +17,8 @@ async def get_user_data(session: AsyncSession, tg_id:int):
         result = await session.execute(query)
         return result.scalar_one_or_none()
 
-async def add_task_to_db(session: AsyncSession, title: str, xp_reward: int, user_id: int):
-        new_task = Task(title=title, xp_reward=xp_reward, user_id=user_id)
+async def add_task_to_db(session: AsyncSession, title: str, xp_reward: int, user_id: int, deadline):
+        new_task = Task(title=title, xp_reward=xp_reward, user_id=user_id, deadline=deadline)
 
         session.add(new_task)
         await session.commit()
@@ -28,7 +28,7 @@ async def done_task(session: AsyncSession, task_id: int):
         await session.execute(query)
         await session.commit()
 
-async def delete_task(session: AsyncSessopn, task_id: int):
+async def delete_task(session: AsyncSession, task_id: int):
         query =  delete(Task).where(Task.id == task_id)
         await session.execute(query)
         await session.commit()

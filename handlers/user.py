@@ -2,6 +2,8 @@ from aiogram import F, Router
 from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
+from aiogram_calendar import SimpleCalendar, SimpleCalendarCallback
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -55,8 +57,17 @@ async def start_add_task(callback: CallbackQuery, state: FSMContext):
 async def process_task_title(message: Message, state: FSMContext):
     await state.update_data(title=message.text)
 
-    await state.set_state(AddTaskState.waiting_for_xp)
-    await message.answer("Отлично! А теперь напишите награду в XP(от 0 до 150):")
+    await state.set_state(AddTaskState.waiting_for_date)
+    await message.answer("Отлично! А теперь выберите дату, до каторой Вы выполните это задание:", reply_markup= await SimpleCalendar().start_calendar())
+
+@user_router.callback_query(SimpleCalendarCallback.filter(), AddTaskState.waiting_for_date)
+async def process_task_date(callback: CallbackQuery, callback_data: SimpleCalendarCallback, state: FSMContext,):
+    selected, date = await SimpleCalendar().process_selection(callback, callback_data)
+    if selected:
+        task_deadline = date.date()
+        await state.update_data(date=task_deadline)
+        await state.set_state(AddTaskState.waiting_for_xp)
+        await callback.message.edit_text("Хорошо! А теперь напишите число XP за задание(от 0 до 150):")
 
 @user_router.message(AddTaskState.waiting_for_xp)
 async def process_task_xp(message: Message, state: FSMContext, session: AsyncSession):
@@ -72,14 +83,13 @@ async def process_task_xp(message: Message, state: FSMContext, session: AsyncSes
         return
 
     user = await get_user_data(tg_id=tg_id, session=session)
-
     data = await state.get_data()
     title = data["title"]
+    deadline = data["date"]
 
     await state.clear()
 
-    await add_task_to_db(title=title, user_id=user.id, xp_reward=xp, session=session)
-
+    await add_task_to_db(title=title, user_id=user.id, xp_reward=xp, deadline=deadline,session=session)
     await message.answer("Задача была создана!", reply_markup=get_main_menu_kb())
 
 @user_router.callback_query(F.data == "return_to_main_menu")
@@ -103,7 +113,8 @@ async def show_task(callback: CallbackQuery, session: AsyncSession):
 
     total_page = await get_total_tasks_count(session=session, user_id = user.id)
     task_status = "Статус: Выполнено!✅" if task.is_completed else "Статус: Выполняется!🚫"
-    await callback.message.edit_text(f"{task.title}\n\nНаграда: {task.xp_reward}\n{task_status}", reply_markup=get_task_menu_kb(task_id=task.id, page=page, total_page=total_page))
+    deadline = task.deadline.strftime('%d.%m.%Y') if task.deadline else "не назначен"
+    await callback.message.edit_text(f"{task.title}\n\nНаграда: {task.xp_reward}\n{task_status}\nДедлайн: {deadline}", reply_markup=get_task_menu_kb(task_id=task.id, page=page, total_page=total_page))
 
 
 @user_router.callback_query(TaskCallback.filter())
@@ -123,8 +134,8 @@ async def process_task_callback(callback: CallbackQuery, callback_data: TaskCall
         
         total_page = await get_total_tasks_count(session=session, user_id = user.id)
         task_status = "Статус: Выполнено!✅" if task.is_completed else "Статус: Выполняется!🚫"
-
-        await callback.message.edit_text(f"{task.title}\n\nНаграда: {task.xp_reward} \n{task_status}", reply_markup=get_task_menu_kb(task_id=task.id, page=page, total_page=total_page))
+        deadline = task.deadline.strftime('%d.%m.%Y') if task.deadline else "не назначен"
+        await callback.message.edit_text(f"{task.title}\n\nНаграда: {task.xp_reward} \n{task_status}\nДедлайн: {deadline}", reply_markup=get_task_menu_kb(task_id=task.id, page=page, total_page=total_page))
     
     elif action == "done":
         task = await get_task(session = session, task_id = task_id)
@@ -150,8 +161,8 @@ async def process_task_callback(callback: CallbackQuery, callback_data: TaskCall
         total_page = await get_total_tasks_count(session=session, user_id = user.id)
 
         task_status = "Статус: Выполнено!✅"
-
-        await callback.message.edit_text(f"{task.title}\n\nНаграда: {task.xp_reward}\n{task_status}", reply_markup=get_task_menu_kb(task_id=task.id, page=page, total_page=total_page))
+        deadline = task.deadline.strftime('%d.%m.%Y') if task.deadline else "не назначен"
+        await callback.message.edit_text(f"{task.title}\n\nНаграда: {task.xp_reward}\n{task_status}\nДедлайн: {deadline}", reply_markup=get_task_menu_kb(task_id=task.id, page=page, total_page=total_page))
 
     elif action == "delete":
         task = await get_task(session = session, task_id = task_id)
@@ -168,5 +179,5 @@ async def process_task_callback(callback: CallbackQuery, callback_data: TaskCall
         total_page = await get_total_tasks_count(session=session, user_id = user.id)
 
         task_status = "Статус: Выполнено!✅" if new_task.is_completed else "Статус: Выполняется!🚫"
-
-        await callback.message.edit_text(f"{new_task.title}\n\nНаграда: {new_task.xp_reward}\n{task_status}", reply_markup=get_task_menu_kb(task_id=new_task.id, page=page, total_page=total_page))
+        deadline = new_task.deadline.strftime('%d.%m.%Y') if new_task.deadline else "не назначен"
+        await callback.message.edit_text(f"{new_task.title}\n\nНаграда: {new_task.xp_reward}\n{task_status}\nДедлайн: {deadline}", reply_markup=get_task_menu_kb(task_id=new_task.id, page=page, total_page=total_page))

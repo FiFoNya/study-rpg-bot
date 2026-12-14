@@ -8,7 +8,7 @@ from database.engine import async_session
 class DataBaseMiddleware(BaseMiddleware):
     async def __call__(
         self,
-        handler: Callable[[TelegramObject, Dict[str, Any], Awaitable[Any]]],
+        handler: Callable[[TelegramObject, Dict[str, Any], Awaitable[Any]], Any],
         event: TelegramObject,
         data: Dict[str, Any]
     ) -> Any:
