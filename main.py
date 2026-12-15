@@ -5,6 +5,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
 from handlers.user import user_router
+from handlers.admin import admin_router
 from database.engine import init_db, dell_db
 
 from middlewares.database import DataBaseMiddleware
@@ -15,6 +16,7 @@ token = "9170325867:AAEVv0oW5149KsUFeDuGBug3wxn6l9iKN28"
 async def main():
     bot = Bot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
     print("Бот запущен")
+    await dell_db()
     await init_db()
 
     dp = Dispatcher()
@@ -22,6 +24,7 @@ async def main():
     logging.basicConfig(level=logging.INFO)
 
     dp.include_router(user_router)
+    dp.include_router(admin_router)
 
     dp.message.outer_middleware(DataBaseMiddleware())
     dp.callback_query.outer_middleware(DataBaseMiddleware())

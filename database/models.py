@@ -15,6 +15,7 @@ class User(Base):
     username:Mapped[str | None] = mapped_column(String(100), nullable=True)
     level:Mapped[int] = mapped_column(Integer, default=1)
     xp:Mapped[int] = mapped_column(Integer, default=0)
+    is_admin:Mapped[bool] = mapped_column(default=True)
 
     tasks:Mapped[list["Task"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
