@@ -9,12 +9,11 @@ from handlers.admin import admin_router
 from database.engine import init_db, dell_db
 
 from middlewares.database import DataBaseMiddleware
-
-token = "9170325867:AAEVv0oW5149KsUFeDuGBug3wxn6l9iKN28"
+from config import config
 
 
 async def main():
-    bot = Bot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
+    bot = Bot(token=config.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
     print("Бот запущен")
     await dell_db()
     await init_db()
