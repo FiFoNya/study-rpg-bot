@@ -10,11 +10,13 @@ from database.engine import init_db, dell_db
 
 from middlewares.database import DataBaseMiddleware
 from config import config
+import logging
 
+logger = logging.getLogger(__name__)
 
 async def main():
     bot = Bot(token=config.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN))
-    print("Бот запущен")
+    logger.info("Бот запущен!")
     await dell_db()
     await init_db()
 

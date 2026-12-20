@@ -12,6 +12,10 @@ from keyboards.user_kb import get_main_menu_kb, get_return_menu_kb, get_task_men
 from keyboards.callback_data import TaskCallback
 from states.state import AddTaskState
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 user_router = Router()
 
 @user_router.message(CommandStart())
@@ -90,6 +94,7 @@ async def process_task_xp(message: Message, state: FSMContext, session: AsyncSes
     await state.clear()
 
     await add_task_to_db(title=title, user_id=user.id, xp_reward=xp, deadline=deadline,session=session)
+    logger.info("Пользователь %s создал новую задачу", tg_id)
     await message.answer("Задача была создана!", reply_markup=get_main_menu_kb())
 
 @user_router.callback_query(F.data == "return_to_main_menu")
@@ -149,7 +154,7 @@ async def process_task_callback(callback: CallbackQuery, callback_data: TaskCall
 
         await done_task(session=session, task_id=task_id)
         await callback.answer(f"Вам успешно было начислено {task.xp_reward} XP ✨")
-
+        logger.info("Пользователь %s выполнил задачу %s", tg_id, task_id)
         new_xp = user.xp + task.xp_reward
         if new_xp >= (user.level * 100):
             new_xp = new_xp - user.level * 100
@@ -171,6 +176,7 @@ async def process_task_callback(callback: CallbackQuery, callback_data: TaskCall
             return
         
         await delete_task(session = session, task_id = task_id)
+        logger.info("Пользователь %s удалил задачу %s", tg_id, task_id)
         await callback.answer("Вы успешно удалили задание!")
         new_task = await get_paginated_tasks(session = session, page=1, user_id=user.id)
         if not new_task:
